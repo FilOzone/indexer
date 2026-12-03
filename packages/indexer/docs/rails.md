@@ -186,13 +186,29 @@ netPayeeAmount = amount - operatorCommission;
 
 ## Data set rail ids
 
-FWSS `DataSetCreated` names the rails that pay for a data set. The indexer stores them on `data_sets`, each indexed:
+FWSS `DataSetCreated` names the rails that pay for a data set. The indexer stores them on `data_sets`, each indexed,
+and keeps them current through `DataSetPayeeRetargeted`:
 
 | Column | Notes |
 | --- | --- |
 | `pdp_rail_id` | The storage rail. Never null. |
 | `cache_miss_rail_id` | Null when the data set has no CDN. FWSS reports 0 in that case. |
 | `cdn_rail_id` | Null when the data set has no CDN. FWSS reports 0 in that case. |
+
+### Payee retargeting
+
+From [filecoin-services v1.7.0](https://github.com/FilOzone/filecoin-services/tree/v1.7.0/service_contracts/src/lib/LibRails.sol),
+a provider whose payee changed can call FWSS `retargetDataSetPayee(dataSetId)` on a live data set. FWSS sets the rate
+and fixed lockup of the data set's PDP rail, and of its cache-miss rail if it has one, to 0. It opens a replacement for
+each, paying the new payee with the same terms, and emits
+`DataSetPayeeRetargeted(dataSetId, oldPayee, newPayee, oldPdpRailId, newPdpRailId, oldCacheMissRailId, newCacheMissRailId)`.
+
+The handler sets `pdp_rail_id` to `newPdpRailId`. When `oldCacheMissRailId` isn't 0, it sets `cache_miss_rail_id` to
+`newCacheMissRailId`. `cdn_rail_id` doesn't change, because FWSS doesn't touch the CDN rail.
+
+The old rails aren't terminated. They stay in `rails` with a rate of 0 and keep their totals, but no data set points
+at them anymore. The replacement rails get their rows from FilecoinPay's own `RailCreated`, `RailLockupModified` and
+`RailRateModified` events.
 
 To find a rail's data set, check all three columns:
 
@@ -201,9 +217,12 @@ select data_set_id from data_sets
 where pdp_rail_id = $1 or cache_miss_rail_id = $1 or cdn_rail_id = $1
 ```
 
-Rails whose operator isn't FWSS have no data set.
+Rails whose operator isn't FWSS have no data set, and neither do FWSS rails replaced by payee retargeting.
 
 ## Not tracked
+
+- **Past rail ids of a data set.** After payee retargeting, `data_sets` names only the current rails. The old rails
+  keep their `rails` rows, but nothing links them to the data set.
 
 - **The rate-change queue.** The indexer keeps only the newest entry's epoch, enough for `settled_up_to`. It doesn't
   store which past epochs are still owed at which rate.

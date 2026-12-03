@@ -8,6 +8,7 @@ import { serviceUrlFromCapabilities } from './utils/service-url.ts'
 
 interface ProviderInfo {
   providerAddress: Address | null
+  payee: Address | null
   name: string | null
   providerActive: boolean
 }
@@ -29,9 +30,9 @@ async function readProviderInfo(
     blockNumber,
   })
 
-  const [providerAddress, , name, , providerActive] = result
+  const [providerAddress, payee, name, , providerActive] = result
 
-  return { providerAddress, name, providerActive }
+  return { providerAddress, payee, name, providerActive }
 }
 
 async function upsertProviderInfo({
@@ -39,11 +40,13 @@ async function upsertProviderInfo({
   event,
   providerId,
   providerAddress,
+  payee,
 }: {
   context: SpRegistryContext
   event: SpRegistryEvent
   providerId: bigint
   providerAddress?: Address
+  payee?: Address
 }) {
   let info: ProviderInfo
   try {
@@ -53,7 +56,7 @@ async function upsertProviderInfo({
     // payload, which is enough for address-level repair inventory.
     const existing = await context.db.find(providers, { providerId })
     if (existing) return
-    info = { providerAddress: providerAddress ?? null, name: null, providerActive: true }
+    info = { providerAddress: providerAddress ?? null, payee: payee ?? null, name: null, providerActive: true }
   }
 
   await context.db
@@ -61,6 +64,7 @@ async function upsertProviderInfo({
     .values({
       providerId,
       providerAddress: info.providerAddress,
+      payee: info.payee,
       name: info.name,
       serviceUrl: null,
       providerActive: info.providerActive,
@@ -72,6 +76,7 @@ async function upsertProviderInfo({
     })
     .onConflictDoUpdate({
       providerAddress: info.providerAddress,
+      payee: info.payee,
       name: info.name,
       providerActive: info.providerActive,
       updatedAtBlock: event.block.number,
@@ -104,6 +109,7 @@ async function upsertPdpProduct({
     .values({
       providerId,
       providerAddress: serviceProvider,
+      payee: null,
       name: null,
       serviceUrl,
       providerActive: true,
@@ -122,9 +128,9 @@ async function upsertPdpProduct({
 }
 
 ponder.on('SPRegistry:ProviderRegistered', async ({ event, context }) => {
-  const { providerId, serviceProvider } = event.args
+  const { providerId, serviceProvider, payee } = event.args
 
-  await upsertProviderInfo({ context, event, providerId, providerAddress: serviceProvider })
+  await upsertProviderInfo({ context, event, providerId, providerAddress: serviceProvider, payee })
 })
 
 ponder.on('SPRegistry:ProviderInfoUpdated', async ({ event, context }) => {
@@ -162,6 +168,31 @@ ponder.on('SPRegistry:ProviderRemoved', async ({ event, context }) => {
   await context.db.update(providers, { providerId }).set({
     providerActive: false,
     pdpProductActive: false,
+    updatedAtBlock: event.block.number,
+  })
+})
+
+// The payee (or the registry owner) rotates the worker wallet.
+ponder.on('SPRegistry:ServiceProviderChanged', async ({ event, context }) => {
+  const { providerId, newServiceProvider } = event.args
+  const existing = await context.db.find(providers, { providerId })
+  if (!existing) return
+
+  await context.db.update(providers, { providerId }).set({
+    providerAddress: newServiceProvider,
+    updatedAtBlock: event.block.number,
+  })
+})
+
+// Only the registry owner changes the payee. Existing data set rails keep paying the old payee until the provider
+// calls FWSS `retargetDataSetPayee` for each data set.
+ponder.on('SPRegistry:PayeeChanged', async ({ event, context }) => {
+  const { providerId, newPayee } = event.args
+  const existing = await context.db.find(providers, { providerId })
+  if (!existing) return
+
+  await context.db.update(providers, { providerId }).set({
+    payee: newPayee,
     updatedAtBlock: event.block.number,
   })
 })
