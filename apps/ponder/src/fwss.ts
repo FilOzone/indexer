@@ -62,6 +62,21 @@ ponder.on('FWSS:CDNServiceTerminated', async ({ event, context }) => {
   })
 })
 
+// `retargetDataSetPayee` zeroes the data set's PDP and cache-miss rails and opens replacements paying the provider's
+// new payee. It leaves the CDN rail alone, and reports a new cache-miss rail id of 0 when the data set has none.
+ponder.on('FWSS:DataSetPayeeRetargeted', async ({ event, context }) => {
+  const { dataSetId, newPdpRailId, oldCacheMissRailId, newCacheMissRailId } = event.args
+  const existing = await context.db.find(dataSets, { dataSetId })
+  if (!existing) return
+
+  const cacheMissRailId = oldCacheMissRailId === 0n ? existing.cacheMissRailId : newCacheMissRailId
+  await context.db.update(dataSets, { dataSetId }).set({
+    pdpRailId: newPdpRailId,
+    cacheMissRailId,
+    updatedAtBlock: event.block.number,
+  })
+})
+
 ponder.on('FWSS:PieceAdded', async ({ event, context }) => {
   const { dataSetId, pieceId, pieceCid: pieceCidRaw, keys, values } = event.args
 

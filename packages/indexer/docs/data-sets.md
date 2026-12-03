@@ -22,14 +22,15 @@ and [`apps/ponder/src/pdp-verifier.ts`](https://github.com/FilOzone/indexer/blob
 The start block is 10 blocks before FWSS was deployed. PDPVerifier is older, but data sets created before FWSS aren't
 FWSS data sets.
 
-Every event the indexer reads has had the same signature in every FWSS release since v1.0.0 and every PDPVerifier
-release since v2.0.0. Ponder only decodes logs that match the current ABI, so a changed signature would silently drop
+Every event the indexer reads has had the same signature in every FWSS release that emits it since v1.0.0, and every
+PDPVerifier release since v2.0.0. `DataSetPayeeRetargeted` first appears in FWSS v1.7.0. Ponder only decodes logs that match the current ABI, so a changed signature would silently drop
 older logs.
 
 | Event | Contract | Effect |
 | --- | --- | --- |
 | `DataSetCreated` | FWSS | Inserts the `data_sets` row. |
 | `CDNServiceTerminated` | FWSS | Sets `with_cdn` to false and removes `withCDN` from `metadata`. |
+| `DataSetPayeeRetargeted` | FWSS | Replaces `pdp_rail_id`, and `cache_miss_rail_id` when set. See [`rails.md`](./rails.md#payee-retargeting). |
 | `PDPPaymentTerminated` | FWSS | Sets `pdp_end_epoch`. |
 | `PieceAdded` | FWSS | Inserts the `pieces` row. |
 | `PiecesRemoved` | PDPVerifier | Marks the listed pieces removed. |

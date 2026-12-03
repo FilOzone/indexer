@@ -6,7 +6,9 @@ ServiceProviderRegistry is where storage providers register, describe themselves
 keeps its own list of approved providers, and a separate endorsement set lists endorsed providers. This page explains
 where each column comes from. Contract references are to
 [filecoin-services v1.4.0](https://github.com/FilOzone/filecoin-services/tree/v1.4.0/service_contracts/src), which
-contains ServiceProviderRegistry 1.2.0, the version deployed on both networks.
+contains ServiceProviderRegistry 1.2.0, and to
+[filecoin-services v1.7.0](https://github.com/FilOzone/filecoin-services/tree/v1.7.0/service_contracts/src), which
+added payee and worker rotation.
 
 The handlers are in
 [`apps/ponder/src/sp-registry.ts`](https://github.com/FilOzone/indexer/blob/main/apps/ponder/src/sp-registry.ts),
@@ -22,12 +24,14 @@ The handlers are in
 
 The registry is read from the FWSS start block (mainnet `5459607`, calibration `3141266`). The registry was deployed
 just after it on both networks, so no registration is missed. Every registry event the indexer reads has had the same
-signature in every release.
+signature in every release that emits it. `ServiceProviderChanged` and `PayeeChanged` first appear in v1.7.0.
 
 | Event | Contract | Effect |
 | --- | --- | --- |
-| `ProviderRegistered` | Registry | Inserts the row; reads name and address from the registry. |
-| `ProviderInfoUpdated` | Registry | Reads name and address again. |
+| `ProviderRegistered` | Registry | Inserts the row; reads name, address and payee from the registry. |
+| `ProviderInfoUpdated` | Registry | Reads name, address and payee again. |
+| `ServiceProviderChanged` | Registry | Sets `provider_address` to `newServiceProvider`. |
+| `PayeeChanged` | Registry | Sets `payee` to `newPayee`. |
 | `ProductAdded`, `ProductUpdated` | Registry | For PDP products: sets `service_url`, `provider_address` and `pdp_product_active`. |
 | `ProductRemoved` | Registry | For PDP products: sets `pdp_product_active` to false. |
 | `ProviderRemoved` | Registry | Sets `provider_active` and `pdp_product_active` to false. |
@@ -41,17 +45,24 @@ signature in every release.
 The registry's provider id. Ids are never reused: a removed provider's address can register again, but it gets a new
 id.
 
-### `provider_address` and `name`
+### `provider_address`, `payee` and `name`
 
 The registry's `ProviderRegistered` and `ProviderInfoUpdated` events don't include the name, so the indexer calls the
 registry's `providers(providerId)` getter at the event's block. That call needs an archive RPC node.
 
-- `provider_address` is the provider's `serviceProvider`, the address that controls the registration. The product
-  events carry it too, as `serviceProvider`.
+- `provider_address` is the provider's `serviceProvider`, the worker address that controls the registration. The
+  product events carry it too, as `serviceProvider`. `ServiceProviderChanged` sets it to `newServiceProvider` when the
+  payee or the registry owner rotates the worker with `changeServiceProvider`.
+- `payee` is the address that receives the provider's FWSS payments. `PayeeChanged` sets it to `newPayee` when the
+  registry owner calls `changePayee`. It's indexed, so a rail's `payee` can be matched to its provider.
 - `name` is the provider's display name. Only `updateProviderInfo` changes it, and that emits `ProviderInfoUpdated`.
 
-If the call fails, the indexer keeps the existing row unchanged. For a new provider, it inserts the address from
-`ProviderRegistered`, with a null name.
+If the call fails, the indexer keeps the existing row unchanged. For a new provider, it inserts the address and payee
+from `ProviderRegistered`, with a null name.
+
+A new payee applies only to new data sets. Existing data sets keep paying the old payee until the provider calls FWSS
+`retargetDataSetPayee` for each of them, so a provider's older rails can still pay a previous payee. To find a data
+set's rails, use the rail ids on `data_sets` (see [`rails.md`](./rails.md#data-set-rail-ids)), not the provider's payee.
 
 ### `service_url`
 
@@ -63,8 +74,8 @@ can let a missing key through, so decoding every capability could fail on a regi
 
 ### `provider_active`
 
-False once the provider removes itself (`ProviderRemoved`). The registry marks the provider inactive and frees its
-address.
+False once the provider's registration is removed (`ProviderRemoved`). From v1.7.0 only the payee can remove it,
+directly or with an EIP-712 signature. The registry marks the provider inactive, and its addresses can register again.
 
 ### `pdp_product_active`
 
@@ -94,7 +105,7 @@ updates `updated_at_block` for the providers whose `endorsed` value changed.
 
 ## Checking against the chain
 
-- **Registry `getProvider(providerId)`** returns the address, name and `isActive`.
+- **Registry `getProvider(providerId)`** returns the address, payee, name and `isActive`.
 - **Registry `getProviderWithProduct(providerId, 0)`** returns the PDP product, with its `isActive` flag and its
   capabilities, including `serviceURL`.
 - **`isProviderApproved(providerId)`** on the FWSS state view contract returns `approved`.

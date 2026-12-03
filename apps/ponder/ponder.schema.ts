@@ -8,6 +8,7 @@ export const providers = onchainTable(
   (t) => ({
     providerId: t.int8({ mode: 'bigint' }).primaryKey(),
     providerAddress: t.text(),
+    payee: t.text(),
     name: t.text(),
     serviceUrl: t.text(),
     providerActive: t.boolean().notNull(),
@@ -19,6 +20,7 @@ export const providers = onchainTable(
   }),
   (table) => ({
     providerAddressIdx: index().on(table.providerAddress),
+    payeeIdx: index().on(table.payee),
   })
 )
 

@@ -34,6 +34,7 @@ CREATE TABLE "pieces" (
 CREATE TABLE "providers" (
 	"provider_id" bigint PRIMARY KEY NOT NULL,
 	"provider_address" text,
+	"payee" text,
 	"name" text,
 	"service_url" text,
 	"provider_active" boolean NOT NULL,
@@ -126,6 +127,7 @@ CREATE INDEX IF NOT EXISTS "data_sets_cdn_rail_id_index" ON "data_sets" USING bt
 CREATE INDEX IF NOT EXISTS "pieces_cid_index" ON "pieces" USING btree ("cid");
 CREATE INDEX IF NOT EXISTS "pieces_ipfs_root_cid_index" ON "pieces" USING btree ("ipfs_root_cid");
 CREATE INDEX IF NOT EXISTS "providers_provider_address_index" ON "providers" USING btree ("provider_address");
+CREATE INDEX IF NOT EXISTS "providers_payee_index" ON "providers" USING btree ("payee");
 CREATE INDEX IF NOT EXISTS "rails_payer_rail_id_index" ON "rails" USING btree ("payer","rail_id");
 CREATE INDEX IF NOT EXISTS "rails_payee_rail_id_index" ON "rails" USING btree ("payee","rail_id");
 CREATE INDEX IF NOT EXISTS "rails_operator_rail_id_index" ON "rails" USING btree ("operator","rail_id");
