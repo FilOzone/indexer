@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/FilOzone/indexer/compare/indexer-v1.0.0...indexer-v1.0.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* index payee and worker rotation events ([#29](https://github.com/FilOzone/indexer/issues/29)) ([a2d2636](https://github.com/FilOzone/indexer/commit/a2d26361754d1d7cfec3456534dab2f27741ce7f)), closes [#26](https://github.com/FilOzone/indexer/issues/26)
+
 ## 1.0.0 (2026-10-17)
 
 
