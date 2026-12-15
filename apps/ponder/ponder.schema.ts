@@ -1,5 +1,5 @@
 // The single schema definition. `@filoz/indexer` compiles and re-exports these tables for Drizzle consumers.
-import { index, onchainTable, primaryKey } from 'ponder'
+import { index, not, onchainTable, primaryKey } from 'ponder'
 
 export type JsonRecord = Record<string, string>
 
@@ -68,6 +68,9 @@ export const pieces = onchainTable(
   }),
   (table) => ({
     pk: primaryKey({ columns: [table.dataSetId, table.pieceId] }),
+    liveDataSetPieceIdx: index('pieces_live_data_set_id_piece_id_index')
+      .on(table.dataSetId, table.pieceId)
+      .where(not(table.removed)),
     cidIdx: index().on(table.cid),
     ipfsRootCidIdx: index().on(table.ipfsRootCid),
   })

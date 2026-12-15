@@ -124,6 +124,7 @@ CREATE INDEX IF NOT EXISTS "data_sets_payer_data_set_id_index" ON "data_sets" US
 CREATE INDEX IF NOT EXISTS "data_sets_pdp_rail_id_index" ON "data_sets" USING btree ("pdp_rail_id");
 CREATE INDEX IF NOT EXISTS "data_sets_cache_miss_rail_id_index" ON "data_sets" USING btree ("cache_miss_rail_id");
 CREATE INDEX IF NOT EXISTS "data_sets_cdn_rail_id_index" ON "data_sets" USING btree ("cdn_rail_id");
+CREATE INDEX IF NOT EXISTS "pieces_live_data_set_id_piece_id_index" ON "pieces" USING btree ("data_set_id","piece_id") WHERE not "pieces"."removed";
 CREATE INDEX IF NOT EXISTS "pieces_cid_index" ON "pieces" USING btree ("cid");
 CREATE INDEX IF NOT EXISTS "pieces_ipfs_root_cid_index" ON "pieces" USING btree ("ipfs_root_cid");
 CREATE INDEX IF NOT EXISTS "providers_provider_address_index" ON "providers" USING btree ("provider_address");
