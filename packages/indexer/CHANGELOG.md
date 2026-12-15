@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/FilOzone/indexer/compare/indexer-v1.0.1...indexer-v1.0.2) (2026-12-15)
+
+
+### Performance Improvements
+
+* **indexer:** add partial index on live pieces ([#32](https://github.com/FilOzone/indexer/issues/32)) ([3425cac](https://github.com/FilOzone/indexer/commit/3425cac520d3a6056a48b4b686133cec96c55e68)), closes [#31](https://github.com/FilOzone/indexer/issues/31)
+
 ## [1.0.1](https://github.com/FilOzone/indexer/compare/indexer-v1.0.0...indexer-v1.0.1) (2026-12-03)
 
 
