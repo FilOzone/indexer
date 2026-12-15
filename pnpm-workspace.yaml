@@ -9,7 +9,7 @@ blockExoticSubdeps: true
 
 catalog:
   '@filoz/synapse-core': ^0.13.0
-  '@biomejs/biome': 2.4.16
+  '@biomejs/biome': 2.6.10
   '@types/node': ^26.6.4
   drizzle-orm: 0.41.0
   multiformats: ^14.0.5
