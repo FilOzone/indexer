@@ -99,7 +99,7 @@ The block of the latest event that changed the row.
 
 ## `pieces`
 
-Keyed by `(data_set_id, piece_id)`, with indexes on `cid` and `ipfs_root_cid`.
+Keyed by `(data_set_id, piece_id)`, with a partial index on `(data_set_id, piece_id)` where `not removed` for live-piece lookups, and indexes on `cid` and `ipfs_root_cid`.
 
 ### `cid` and `raw_size`
 
@@ -154,7 +154,9 @@ A piece is removed in either of two ways:
    set's pieces removed when it sees `DataSetDeleted`, with `removed_at_block` set to the deletion block.
 
 So `removed = false` means the piece is still stored in a live data set. To find live copies of a CID, filter on
-`removed = false`; no join on `data_sets.deleted` is needed.
+`removed = false`; no join on `data_sets.deleted` is needed. When listing live pieces by data set with prepared
+statements, write a literal `not removed` (or `removed = false`) instead of a bound parameter so Postgres can use the
+partial index in generic plans.
 
 ## Checking against the chain
 

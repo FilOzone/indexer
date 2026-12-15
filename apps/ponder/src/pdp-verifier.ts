@@ -1,6 +1,6 @@
 import { ponder } from 'ponder:registry'
 import { dataSets, pieces } from 'ponder:schema'
-import { and, eq } from 'ponder'
+import { and, eq, not } from 'ponder'
 
 ponder.on('PDPVerifier:PiecesRemoved', async ({ event, context }) => {
   const { setId, pieceIds } = event.args
@@ -35,5 +35,5 @@ ponder.on('PDPVerifier:DataSetDeleted', async ({ event, context }) => {
       removedAtBlock: event.block.number,
       updatedAtBlock: event.block.number,
     })
-    .where(and(eq(pieces.dataSetId, setId), eq(pieces.removed, false)))
+    .where(and(eq(pieces.dataSetId, setId), not(pieces.removed)))
 })
